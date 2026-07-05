@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kite1 — Trading Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #080c10;
+      --surface: #0e1419;
+      --surf2:   #121a22;
+      --border:  #1e2d3d;
+      --accent:  #00e5a0;
+      --accent2: #00aaff;
+      --buy:     #00c97a;
+      --sell:    #ff4d6a;
+      --warn:    #f0a030;
+      --text:    #cdd9e5;
+      --muted:   #4a5a6a;
+      --mono:    'Space Mono', monospace;
+      --sans:    'DM Sans', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: var(--sans); min-height: 100vh; overflow-x: hidden;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 40px 40px; opacity: 0.2;
+      pointer-events: none; z-index: 0;
+    }
+
+    .container { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; padding: 32px 24px 80px; }
+
+    /* ── Header ── */
+    header {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 20px;
+    }
+    .logo-mark {
+      width: 42px; height: 42px; border: 2px solid var(--accent); border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-size: 14px; color: var(--accent); font-weight: 700;
+      box-shadow: 0 0 18px rgba(0,229,160,0.22); flex-shrink: 0; letter-spacing: 1px;
+    }
+    h1 { font-family: var(--mono); font-size: 19px; font-weight: 700; }
+    h1 span { color: var(--accent); }
+    .subtitle { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    #connBadge {
+      margin-left: auto; font-family: var(--mono); font-size: 10px; font-weight: 700;
+      color: var(--muted); border: 1px solid var(--muted);
+      padding: 4px 12px; border-radius: 20px; letter-spacing: 1px;
+      transition: all 0.3s; white-space: nowrap;
+    }
+    #connBadge.connected { color: var(--buy); border-color: var(--buy); box-shadow: 0 0 12px rgba(0,201,122,0.3); }
+
+    /* ── Tabs ── */
+    .tab-nav {
+      display: flex; gap: 4px; margin-bottom: 24px;
+      border-bottom: 1px solid var(--border); padding-bottom: 0;
+    }
+    .tab-btn {
+      background: transparent; border: none; border-bottom: 2px solid transparent;
+      color: var(--muted); font-family: var(--sans); font-size: 13px; font-weight: 600;
+      padding: 10px 20px; cursor: pointer; transition: all 0.2s; margin-bottom: -1px;
+      letter-spacing: 0.3px;
+    }
+    .tab-btn:hover  { color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-content { display: none; animation: fadeIn 0.2s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ── Panels ── */
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px 24px; margin-bottom: 18px;
+    }
+    .panel-title {
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      color: var(--muted); letter-spacing: 2px; text-transform: uppercase;
+      margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+    }
+    .panel-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Inputs ── */
+    .input-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 16px; }
+    .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 160px; }
+    .field label { font-size: 10.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; }
+    .field input, .field select {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+      padding: 9px 12px; color: var(--text); font-family: var(--mono); font-size: 12px;
+      outline: none; transition: border-color 0.2s; width: 100%;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent2); }
+    .field input::placeholder { color: var(--muted); opacity: 0.45; }
+    .field-sm { max-width: 110px; }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 10px 20px; border-radius: 7px; border: none;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #000; box-shadow: 0 0 16px rgba(0,229,160,0.18); }
+    .btn-primary:hover:not(:disabled) { background: #00ffb3; box-shadow: 0 0 24px rgba(0,229,160,0.32); }
+    .btn-blue    { background: var(--accent2); color: #000; box-shadow: 0 0 14px rgba(0,170,255,0.18); }
+    .btn-blue:hover:not(:disabled)    { background: #33bbff; }
+    .btn-orange  { background: var(--warn); color: #000; }
+    .btn-orange:hover:not(:disabled)  { background: #ffbb44; }
+    .btn-yellow  { background: #c9a800; color: #000; }
+    .btn-yellow:hover:not(:disabled)  { background: #e0be00; }
+    .btn-grad    { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: #000; }
+    .btn-grad:hover:not(:disabled)    { opacity: 0.88; }
+    .btn-outline { background: transparent; color: var(--accent2); border: 1px solid var(--accent2); }
+    .btn-outline:hover:not(:disabled) { background: rgba(0,170,255,0.08); }
+    .btn-ghost   { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled)   { border-color: var(--text); color: var(--text); }
+    .btn-lg { font-size: 14px; padding: 14px 36px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn-stop {
+      padding: 5px 13px; border-radius: 6px; border: 1px solid var(--sell);
+      background: rgba(255,77,106,0.12); color: var(--sell);
+      font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+      display: none; align-items: center; gap: 5px;
+    }
+    .btn-stop:hover { background: rgba(255,77,106,0.25); }
+
+    /* ── Loader ── */
+    .loader {
+      display: none; align-items: center; gap: 12px;
+      padding: 12px 16px; border-radius: 8px;
+      background: rgba(0,229,160,0.04); border: 1px solid rgba(0,229,160,0.12);
+      margin: 12px 0;
+    }
+    .loader.visible { display: flex; }
+    .loader-spinner {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid var(--border); border-top-color: var(--accent);
+      animation: spin 0.75s linear infinite; flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+
+    /* ── Stats row ── */
+    .stats-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .stat {
+      background: var(--surf2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 12px 18px;
+      display: flex; flex-direction: column; gap: 3px; min-width: 100px;
+    }
+    .stat-val { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1; }
+    .stat-val.green { color: var(--buy); }
+    .stat-val.red   { color: var(--sell); }
+    .stat-val.blue  { color: var(--accent2); }
+    .stat-val.sm    { font-size: 15px; }
+    .stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); margin-top: 12px; }
+    .table-wrap.compact { max-height: 320px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th {
+      background: #0a1018; padding: 10px 12px; text-align: left;
+      font-family: var(--mono); font-size: 9.5px; font-weight: 700;
+      color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+      position: sticky; top: 0; z-index: 2;
+    }
+    tbody tr { border-bottom: 1px solid rgba(30,45,61,0.5); transition: background 0.1s; }
+    tbody tr:hover { background: rgba(0,229,160,0.025); }
+    tbody tr:last-child { border-bottom: none; }
+    td { padding: 9px 12px; vertical-align: middle; white-space: nowrap; }
+
+    /* ── Cell formatters ── */
+    .sym   { font-family: var(--mono); font-weight: 700; font-size: 13px; color: #e8f0f8; }
+    .pnl-pos { color: var(--buy);  font-family: var(--mono); font-weight: 700; }
+    .pnl-neg { color: var(--sell); font-family: var(--mono); font-weight: 700; }
+    .badge-up  { display:inline-block; padding:2px 7px; border-radius:4px; font-family:var(--mono); font-size:10px; font-weight:700;
+                 background:rgba(0,201,122,0.15); color:var(--buy);  border:1px solid rgba(0,201,122,0.3); }
+    .badge-dn  { display:inline-block; padding:2px 7px; border-radius:4px; font-family:var(--mono); font-size:10px; font-weight:700;
+                 background:rgba(255,77,106,0.14); color:var(--sell); border:1px solid rgba(255,77,106,0.28); }
+    .badge-cross { display:inline-block; padding:2px 7px; border-radius:4px; font-family:var(--mono); font-size:10px; font-weight:700;
+                   background:rgba(0,229,160,0.15); color:var(--accent); border:1px solid rgba(0,229,160,0.3); }
+    .badge-none { color: var(--muted); font-family:var(--mono); font-size:11px; }
+    .badge-y { color: var(--buy);  font-family:var(--mono); font-size:12px; font-weight:700; }
+    .badge-n { color: var(--sell); font-family:var(--mono); font-size:12px; }
+    .ck     { color: var(--buy);  font-size:13px; }
+    .ck-off { color: var(--sell); font-size:13px; }
+    .conds  { font-family:var(--mono); font-size:10px; letter-spacing:1px; color: var(--text); }
+    .prod-badge { display:inline-block; padding:1px 6px; border-radius:4px; font-family:var(--mono); font-size:9.5px;
+                  background:rgba(0,170,255,0.1); color:var(--accent2); border:1px solid rgba(0,170,255,0.2); }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted-cell { color: var(--muted); font-size: 11.5px; }
+
+    /* ── Profile card ── */
+    .profile-card {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+      background: var(--border); border-radius: 9px; overflow: hidden; margin-top: 16px;
+    }
+    .profile-row {
+      background: var(--surf2); padding: 12px 18px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .profile-label { font-family:var(--mono); font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; min-width:70px; }
+    .profile-val   { font-size:13px; font-weight:500; color:var(--text); }
+
+    /* ── Sub-section title ── */
+    .sub-title {
+      font-family: var(--mono); font-size: 10px; font-weight: 700;
+      color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase;
+      margin: 20px 0 8px; padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .sub-title:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+
+    /* ── Screener grid + cards ── */
+    .screener-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .scr-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .scr-card-hdr  { display: flex; align-items: flex-start; gap: 12px; }
+    .scr-icon      { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+    .scr-title     { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .scr-desc      { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .scr-run       { align-self: flex-start; }
+
+    /* ── Mode buttons ── */
+    .mode-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mode-btn {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 700;
+      padding: 4px 12px; border-radius: 5px; cursor: pointer; transition: all 0.15s;
+      letter-spacing: 1px;
+    }
+    .mode-btn.active { background: rgba(0,229,160,0.1); border-color: var(--accent); color: var(--accent); }
+    .mode-hint { font-size: 10px; color: var(--muted); margin-left: 4px; }
+
+    /* ── Hit summary ── */
+    .hit-summary { display: flex; align-items: center; gap: 10px; margin: 10px 0 6px; flex-wrap: wrap; }
+    .hit-count   { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--accent); }
+    .mode-chip   { font-family:var(--mono); font-size:9px; font-weight:700; letter-spacing:1px;
+                   padding:2px 8px; border-radius:4px; background:rgba(0,229,160,0.1); color:var(--accent); border:1px solid rgba(0,229,160,0.25); }
+
+    /* ── Empty / error states ── */
+    .no-hits  { color:var(--muted); font-size:12px; padding:14px 0; }
+    .no-hits small { display:block; margin-top:4px; font-size:11px; }
+    .err-msg  { color:var(--sell); font-family:var(--mono); font-size:11px; padding:10px; background:rgba(255,77,106,0.06); border:1px solid rgba(255,77,106,0.2); border-radius:6px; }
+
+    /* ── Connect center panel ── */
+    .connect-center { text-align: center; padding: 24px 0 8px; }
+    .connect-hint   { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+    .tip-box {
+      margin-top: 14px; padding: 12px 16px; border-radius: 8px;
+      background: rgba(0,170,255,0.06); border: 1px solid rgba(0,170,255,0.18);
+      font-size: 11.5px; color: var(--muted); text-align: left; line-height: 1.6;
+    }
+    .tip-box code { font-family: var(--mono); font-size: 10.5px; color: var(--accent2); background: var(--bg); padding: 1px 5px; border-radius: 3px; }
+
+    /* ── Token wizard ── */
+    .wizard-divider { border-top: 1px solid var(--border); margin: 22px 0 18px; }
+    .wizard-step {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 14px 0; border-bottom: 1px solid rgba(30,45,61,0.5);
+    }
+    .wizard-step:last-child { border-bottom: none; }
+    .wiz-num {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+      border: 1.5px solid var(--accent2); color: var(--accent2);
+      font-family: var(--mono); font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .wiz-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+    .wiz-hint  { font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+    .url-link {
+      display: inline-block; margin-top: 8px; padding: 8px 14px; border-radius: 7px;
+      background: rgba(0,229,160,0.07); border: 1px solid rgba(0,229,160,0.25);
+      font-family: var(--mono); font-size: 11px; color: var(--accent);
+      word-break: break-all; text-decoration: none; line-height: 1.5;
+    }
+    .url-link:hover { background: rgba(0,229,160,0.12); }
+    .url-example {
+      margin-top: 7px; padding: 7px 12px; border-radius: 6px;
+      background: var(--bg); border: 1px solid var(--border);
+      font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+      word-break: break-all;
+    }
+    .exchange-row { display: flex; gap: 10px; align-items: flex-end; margin-top: 10px; flex-wrap: wrap; }
+    .exchange-row .field { flex: 1; min-width: 200px; }
+    .success-box {
+      padding: 12px 16px; border-radius: 8px; margin-top: 12px;
+      background: rgba(0,201,122,0.08); border: 1px solid rgba(0,201,122,0.28);
+      font-size: 12.5px; color: var(--buy); line-height: 1.6;
+    }
+    .success-box .tok { font-family:var(--mono); font-size:11px; color:var(--accent); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+      padding: 12px 18px; font-size: 13px; font-weight: 500;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.4);
+      transform: translateY(70px); opacity: 0;
+      transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 200; max-width: 340px;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: var(--buy);    color: var(--buy); }
+    .toast.error   { border-color: var(--sell);   color: var(--sell); }
+    .toast.info    { border-color: var(--accent2); color: var(--accent2); }
+
+    @media (max-width: 800px) {
+      .screener-grid { grid-template-columns: 1fr; }
+      .profile-card  { grid-template-columns: 1fr; }
+      .input-row     { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ── Header ── -->
+  <header>
+    <div class="logo-mark">K1</div>
+    <div>
+      <h1>Kite<span>1</span> Trading Dashboard</h1>
+      <div class="subtitle">Zerodha KiteConnect · Supertrend · Portfolio Analytics · NSE Screeners</div>
+    </div>
+    <div id="connBadge">● DISCONNECTED</div>
+  </header>
+
+  <!-- ── Tab navigation ── -->
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="connect"    onclick="showTab('connect')">⚡ Connection</button>
+    <button class="tab-btn"        data-tab="portfolio"  onclick="showTab('portfolio')">💼 Portfolio</button>
+    <button class="tab-btn"        data-tab="indicators" onclick="showTab('indicators')">📊 Indicators</button>
+    <button class="tab-btn"        data-tab="screeners"  onclick="showTab('screeners')">🔍 Screeners</button>
+    <button class="tab-btn"        data-tab="gtt"        onclick="showTab('gtt')">🛡 GTT</button>
+  </div>
+
+  <!-- ══════════════════ TAB: CONNECTION ══════════════════ -->
+  <div id="tab-connect" class="tab-content active">
+    <div class="panel">
+      <div class="panel-title">Kite API Connection</div>
+
+      <!-- Connect button -->
+      <div class="connect-center">
+        <button class="btn btn-primary btn-lg" onclick="doConnect()">⚡ Connect to Zerodha Kite</button>
+        <div class="connect-hint">Reads KITE_API_KEY + KITE_ACCESS_TOKEN from <code style="font-family:var(--mono);font-size:11px;color:var(--accent2);background:var(--bg);padding:1px 5px;border-radius:3px">.env</code></div>
+      </div>
+      <div class="loader" id="loader-connect"><div class="loader-spinner"></div><div class="loader-text">Connecting to Kite API…</div></div>
+      <div id="profileCard" style="display:none"></div>
+
+      <!-- Token wizard (shown on token error, or via button) -->
+      <div class="wizard-divider"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;font-weight:700;color:var(--muted);letter-spacing:2px;text-transform:uppercase;">Token Refresh Wizard</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Access token expires at 6:30 AM IST daily · use this to get a fresh one</div>
+        </div>
+        <button class="btn btn-outline" id="btnGetUrl" onclick="startWizard()">🔑 Generate Token</button>
+      </div>
+
+      <div id="tokenWizard" style="display:none">
+
+        <!-- Step 1 -->
+        <div class="wizard-step">
+          <div class="wiz-num">1</div>
+          <div style="flex:1">
+            <div class="wiz-title">Open this URL in your browser and log in to Zerodha</div>
+            <div id="loginUrlBox">
+              <div class="loader visible" id="loader-url"><div class="loader-spinner"></div><div class="loader-text">Getting login URL…</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="wizard-step">
+          <div class="wiz-num">2</div>
+          <div style="flex:1">
+            <div class="wiz-title">After login, browser redirects to 127.0.0.1 — that page error is expected</div>
+            <div class="wiz-hint">Copy the <strong style="color:var(--text)">full URL</strong> from the browser address bar. It looks like:</div>
+            <div class="url-example">https://127.0.0.1/?request_token=XXXXXXXXXXXXXXXXXX&amp;action=login&amp;status=success</div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="wizard-step">
+          <div class="wiz-num">3</div>
+          <div style="flex:1">
+            <div class="wiz-title">Paste the redirect URL below and exchange it for an access token</div>
+            <div class="exchange-row">
+              <div class="field">
+                <input type="text" id="redirectUrl"
+                  placeholder="https://127.0.0.1/?request_token=XXXXX&action=login&status=success" />
+              </div>
+              <button class="btn btn-primary" onclick="doExchangeToken()">⚡ Exchange &amp; Save</button>
+            </div>
+            <div class="loader" id="loader-exchange"><div class="loader-spinner"></div><div class="loader-text">Exchanging request_token for access_token and saving to .env…</div></div>
+            <div id="exchangeResult" style="display:none"></div>
+          </div>
+        </div>
+
+      </div><!-- /tokenWizard -->
+    </div>
+  </div>
+
+  <!-- ══════════════════ TAB: PORTFOLIO ══════════════════ -->
+  <div id="tab-portfolio" class="tab-content">
+
+    <!-- Holdings -->
+    <div class="panel">
+      <div class="panel-title">Holdings</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="doHoldings()">📊 Fetch Holdings</button>
+        <button class="btn btn-outline" id="btnPushSheet" onclick="doPushToSheet()">📤 Push to Sheet</button>
+      </div>
+      <div class="loader" id="loader-holdings"><div class="loader-spinner"></div><div class="loader-text" id="lt-holdings">Fetching demat holdings…</div></div>
+      <div id="holdingsSummary" style="display:none"></div>
+      <div id="holdingsTable"   style="display:none"></div>
+    </div>
+
+    <!-- Positions -->
+    <div class="panel">
+      <div class="panel-title">Positions</div>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="doPositions()">📋 Fetch Positions</button>
+      </div>
+      <div class="loader" id="loader-positions"><div class="loader-spinner"></div><div class="loader-text">Fetching open positions…</div></div>
+      <div id="positionsTable" style="display:none"></div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════ TAB: INDICATORS ══════════════════ -->
+  <div id="tab-indicators" class="tab-content">
+    <div class="panel">
+      <div class="panel-title">Supertrend(10,1) + EMA 9 / 21 / 50 / 200</div>
+      <div class="input-row">
+        <div class="field">
+          <label>Symbols (optional — leave empty to scan all holdings)</label>
+          <input type="text" id="indSymbols" placeholder="RELIANCE,INFY,TCS,SBIN,HDFCBANK" />
+        </div>
+        <div class="field field-sm">
+          <label>Days</label>
+          <input type="number" id="indDays" value="365" min="30" max="730" />
+        </div>
+        <button class="btn btn-primary" onclick="doIndicators()" style="margin-top:18px;">📈 Compute</button>
+      </div>
+      <div class="loader" id="loader-ind"><div class="loader-spinner"></div><div class="loader-text" id="lt-ind">Fetching OHLCV and computing indicators…</div></div>
+      <div id="indStats" style="display:none"></div>
+      <div id="indTable" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════ TAB: SCREENERS ══════════════════ -->
+  <div id="tab-screeners" class="tab-content">
+
+    <!-- Shared inputs -->
+    <div class="panel">
+      <div class="panel-title">Common Inputs — apply to all screeners below</div>
+      <div class="input-row" style="margin-bottom:0">
+        <div class="field">
+          <label>Symbols (optional — leave empty to scan all holdings)</label>
+          <input type="text" id="scrSymbols" placeholder="GREENPLY,AJAXENGG,SBIN,INFY,TATACOMM" />
+        </div>
+        <div class="field field-sm">
+          <label>Days</label>
+          <input type="number" id="scrDays" value="365" min="30" max="730" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 2-col grid: ST + Chartink -->
+    <div class="screener-grid">
+
+      <!-- ST + EMA Screener -->
+      <div class="scr-card">
+        <div class="scr-card-hdr">
+          <span class="scr-icon">⚡</span>
+          <div>
+            <div class="scr-title">ST + EMA Screener</div>
+            <div class="scr-desc">Supertrend(10,1) cross or above · Close above all 4 EMAs (9 / 21 / 50 / 200)</div>
+          </div>
+        </div>
+        <div class="mode-row">
+          <button class="mode-btn active" id="modeCross" onclick="setMode('cross')">CROSS</button>
+          <button class="mode-btn"        id="modeAbove" onclick="setMode('above')">ABOVE</button>
+          <span class="mode-hint">CROSS = exact crossover day · ABOVE = currently bullish</span>
+        </div>
+        <button class="btn btn-primary scr-run" onclick="doScreener('st')">▶ Run ST Screener</button>
+        <div class="loader" id="loader-st">
+          <div class="loader-spinner"></div>
+          <div class="loader-text">Scanning ST + EMAs…</div>
+          <button class="btn-stop" id="stop-st" onclick="stopScan('st')">■ Stop</button>
+        </div>
+        <div id="result-st"></div>
+      </div>
+
+      <!-- Chartink 14-Condition -->
+      <div class="scr-card">
+        <div class="scr-card-hdr">
+          <span class="scr-icon">🎯</span>
+          <div>
+            <div class="scr-title">Chartink 14-Condition</div>
+            <div class="scr-desc">All 14 conditions must pass simultaneously</div>
+          </div>
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);line-height:1.7;background:var(--surf2);border-radius:6px;padding:8px 12px;border:1px solid var(--border)">
+          ① ST cross &nbsp;② Close&gt;prevClose &nbsp;③ Close&gt;prevOpen<br>
+          ④ Bullish candle &nbsp;⑤⑥⑦ Close&gt;EMA 13/21/50<br>
+          ⑧ Price&gt;₹50 &nbsp;⑨ Vol&gt;1000 &nbsp;⑩ Close&gt;EMA-200<br>
+          ⑪ %Chg≤8% &nbsp;⑫ %Chg≥1% &nbsp;⑬ Body&gt;wick &nbsp;⑭ EMA-20 rising
+        </div>
+        <div class="field" style="margin:10px 0 4px">
+          <label>SCAN UNIVERSE</label>
+          <select id="chartinkUniverse">
+            <option value="holdings">My Holdings only  (fastest, ~5 sec)</option>
+            <option value="nifty50">Nifty 50  (50 stocks, ~30 sec)</option>
+            <option value="nifty100">Nifty 100  (100 stocks, ~1 min)</option>
+            <option value="nifty200">Nifty 200  (~200 stocks, ~2 min)</option>
+            <option value="nifty500">Nifty 500  (~500 stocks, ~5 min)</option>
+            <option value="nse_all">All NSE Equity  (~4800 stocks, ~15-20 min)</option>
+          </select>
+        </div>
+        <button class="btn btn-blue scr-run" onclick="doScreener('chartink')">▶ Run Chartink</button>
+        <div class="loader" id="loader-chartink">
+          <div class="loader-spinner"></div>
+          <div class="loader-text" id="loader-text-chartink">Evaluating all 14 conditions…</div>
+          <button class="btn-stop" id="stop-chartink" onclick="stopScan('chartink')">■ Stop</button>
+        </div>
+        <div id="result-chartink"></div>
+      </div>
+
+    </div><!-- /screener-grid row 1 -->
+
+    <div style="height:16px"></div>
+
+    <!-- 2-col grid: Vol + RSI Range -->
+    <div class="screener-grid">
+
+      <!-- Volatility Expansion -->
+      <div class="scr-card">
+        <div class="scr-card-hdr">
+          <span class="scr-icon">📈</span>
+          <div>
+            <div class="scr-title">Volatility Expansion</div>
+            <div class="scr-desc">StdDev(14) ROC% &gt; 3% AND acceleration &gt; 1.5× avg rate</div>
+          </div>
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);line-height:1.7;background:var(--surf2);border-radius:6px;padding:8px 12px;border:1px solid var(--border)">
+          ThinkScript port: sd→sdS (SMA3)→ROC%→accelCheck<br>
+          Fires when price volatility is expanding faster than its recent average rate.
+        </div>
+        <button class="btn btn-orange scr-run" onclick="doScreener('vol_expansion')">▶ Run Vol Expansion</button>
+        <div class="loader" id="loader-vol_expansion">
+          <div class="loader-spinner"></div>
+          <div class="loader-text">Computing StdDev expansion…</div>
+          <button class="btn-stop" id="stop-vol_expansion" onclick="stopScan('vol_expansion')">■ Stop</button>
+        </div>
+        <div id="result-vol_expansion"></div>
+      </div>
+
+      <!-- RSI Range -->
+      <div class="scr-card">
+        <div class="scr-card-hdr">
+          <span class="scr-icon">📉</span>
+          <div>
+            <div class="scr-title">RSI Range [50 – 75]</div>
+            <div class="scr-desc">Wilder RSI ≥ 50 (momentum) and ≤ 75 (not yet overbought)</div>
+          </div>
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);line-height:1.7;background:var(--surf2);border-radius:6px;padding:8px 12px;border:1px solid var(--border)">
+          ThinkScript: RSI(close, 14, WILDERS)<br>
+          Range configurable via RSI_MIN / RSI_MAX in config/settings.py
+        </div>
+        <button class="btn btn-yellow scr-run" onclick="doScreener('rsi_range')">▶ Run RSI Range</button>
+        <div class="loader" id="loader-rsi_range">
+          <div class="loader-spinner"></div>
+          <div class="loader-text">Computing Wilder RSI…</div>
+          <button class="btn-stop" id="stop-rsi_range" onclick="stopScan('rsi_range')">■ Stop</button>
+        </div>
+        <div id="result-rsi_range"></div>
+      </div>
+
+    </div><!-- /screener-grid row 2 -->
+
+    <div style="height:16px"></div>
+
+    <!-- Vol + RSI Combined — full width -->
+    <div class="scr-card" style="flex-direction:row; align-items:flex-start; gap:20px; flex-wrap:wrap;">
+      <div style="flex:1; min-width:260px;">
+        <div class="scr-card-hdr" style="margin-bottom:6px;">
+          <span class="scr-icon">🔥</span>
+          <div>
+            <div class="scr-title">Vol + RSI Combined</div>
+            <div class="scr-desc">Stocks that pass BOTH volatility expansion AND RSI [50–75] simultaneously — the strongest compound signal</div>
+          </div>
+        </div>
+        <button class="btn btn-grad scr-run" onclick="doScreener('vol_rsi')">▶ Run Vol + RSI Combined</button>
+        <div class="loader" id="loader-vol_rsi">
+          <div class="loader-spinner"></div>
+          <div class="loader-text">Running combined screener…</div>
+          <button class="btn-stop" id="stop-vol_rsi" onclick="stopScan('vol_rsi')">■ Stop</button>
+        </div>
+      </div>
+      <div style="flex:2; min-width:300px;">
+        <div id="result-vol_rsi"></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-screeners -->
+
+  <!-- ══════════════════ TAB: GTT ══════════════════ -->
+  <div id="tab-gtt" class="tab-content">
+
+    <!-- ── Panel 1: No-GTT Holdings ── -->
+    <div class="panel">
+      <div class="panel-title">Holdings Without GTT Stop-Loss</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.7">
+        Shows holdings that have <strong style="color:var(--sell)">no active GTT order</strong> — unprotected positions
+        where you need to set a stop-loss in Kite.
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="doGttNoSl()">🛡 Get No-GTT Holdings</button>
+        <button class="btn btn-outline" id="btnCsvNoSl" onclick="csvDownload('no_sl')" style="display:none">⬇ Download CSV</button>
+      </div>
+      <div class="loader" id="loader-gtt-nosl">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Comparing holdings vs active GTT orders…</div>
+        <button class="btn-stop" id="stop-gtt-nosl" onclick="stopScan('gtt-nosl')">■ Stop</button>
+      </div>
+      <div id="gttSummary" style="display:none"></div>
+      <div id="gttTable"   style="display:none"></div>
+    </div>
+
+    <!-- ── Panel 2: Wide GTT SL Check ── -->
+    <div class="panel">
+      <div class="panel-title">GTT Stop-Loss Too Wide</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.7">
+        Finds active GTT orders where the SL trigger is <strong style="color:var(--warn)">more than X% below</strong>
+        the current price — so you can tighten them back to your intended risk level.
+      </p>
+      <div class="input-row" style="margin-bottom:12px">
+        <div class="field field-sm">
+          <label>SL THRESHOLD %</label>
+          <input type="number" id="gttSlPct" value="7" min="1" max="30" step="0.5" placeholder="7">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-orange" onclick="doGttWideSl()">📊 Check Wide GTT SLs</button>
+        <button class="btn btn-outline" id="btnCsvWideSl" onclick="csvDownload('wide_sl')" style="display:none">⬇ Download CSV</button>
+      </div>
+      <div class="loader" id="loader-gtt-widesl">
+        <div class="loader-spinner"></div>
+        <div class="loader-text" id="loader-text-gtt-widesl">Fetching GTTs and current prices…</div>
+        <button class="btn-stop" id="stop-gtt-widesl" onclick="stopScan('gtt-widesl')">■ Stop</button>
+      </div>
+      <div id="gttWideSlTable" style="display:none"></div>
+    </div>
+
+    <!-- ── Panel 3: All Active GTTs ── -->
+    <div class="panel">
+      <div class="panel-title">All Active GTT Orders</div>
+      <div class="btn-row">
+        <button class="btn btn-ghost"   onclick="doGttList()">📋 Show All Active GTTs</button>
+        <button class="btn btn-outline" id="btnCsvGttList" onclick="csvDownload('gtt_list')" style="display:none">⬇ Download CSV</button>
+      </div>
+      <div class="loader" id="loader-gtt-list">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Fetching all active GTT orders…</div>
+        <button class="btn-stop" id="stop-gtt-list" onclick="stopScan('gtt-list')">■ Stop</button>
+      </div>
+      <div id="gttListTable" style="display:none"></div>
+    </div>
+
+  </div><!-- /tab-gtt -->
+
+</div><!-- /container -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+const S = { connected: false, scrMode: 'cross' };
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelector(`.tab-btn[data-tab="${name}"]`).classList.add('active');
+}
+
+// ── Mode buttons ───────────────────────────────────────────────────────────
+function setMode(m) {
+  S.scrMode = m;
+  document.getElementById('modeCross').classList.toggle('active', m === 'cross');
+  document.getElementById('modeAbove').classList.toggle('active', m === 'above');
+}
+
+// ── API helper ─────────────────────────────────────────────────────────────
+async function api(endpoint, body = {}, signal = null) {
+  let r;
+  const opts = {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify(body),
+  };
+  if (signal) opts.signal = signal;
+  try {
+    r = await fetch('/api/' + endpoint, opts);
+  } catch (e) {
+    if (e.name === 'AbortError') throw e;   // re-throw — caller handles
+    throw new Error('Cannot reach server — is start_ui.bat running?');
+  }
+
+  const ct = r.headers.get('content-type') || '';
+  if (!ct.includes('application/json')) {
+    if (r.status === 404)
+      throw new Error(`Endpoint /api/${endpoint} not found — stop and re-run start_ui.bat to load updated code`);
+    throw new Error(`Server returned HTTP ${r.status} (non-JSON) — stop and re-run start_ui.bat`);
+  }
+
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error || 'Request failed');
+  return d;
+}
+
+// ── Loader + stop-button helpers ───────────────────────────────────────────
+const _activeFetches = {};   // type → AbortController
+
+function showLoader(id) {
+  document.getElementById('loader-' + id).classList.add('visible');
+  const s = document.getElementById('stop-' + id);
+  if (s) s.style.display = 'inline-flex';
+}
+function hideLoader(id) {
+  document.getElementById('loader-' + id).classList.remove('visible');
+  const s = document.getElementById('stop-' + id);
+  if (s) s.style.display = 'none';
+}
+
+function stopScan(type) {
+  const ctrl = _activeFetches[type];
+  if (ctrl) { ctrl.abort(); }   // triggers AbortError in doScreener's catch
+}
+const show = id => document.getElementById(id).style.display = 'block';
+const hide = id => document.getElementById(id).style.display = 'none';
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+let toastT;
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 5000);
+}
+
+// ── Number formatters ──────────────────────────────────────────────────────
+const fmtN  = v => Math.abs(+v).toLocaleString('en-IN', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const fmtP  = v => (+v).toFixed(2);
+const fmtPc = v => (v >= 0 ? '+' : '') + (+v).toFixed(2) + '%';
+const fmtV  = v => (+v).toLocaleString('en-IN');
+
+// ── Cell formatters ────────────────────────────────────────────────────────
+const fSym  = v => `<span class="sym">${v}</span>`;
+const fDir  = v => v === 'UP' ? '<span class="badge-up">▲ UP</span>' : '<span class="badge-dn">▼ DN</span>';
+const fCrs  = v => v ? '<span class="badge-cross">✓ CROSS</span>' : '<span class="badge-none">—</span>';
+const fBool = v => v ? '<span class="badge-y">Y</span>' : '<span class="badge-n">N</span>';
+const fChk  = v => v ? '<span class="ck">✓</span>' : '<span class="ck-off">✗</span>';
+const fPnl  = (v, prefix='') => `<span class="${+v>=0?'pnl-pos':'pnl-neg'}">${+v>=0?'+':'-'}${prefix}${fmtN(v)}</span>`;
+const fProd = v => `<span class="prod-badge">${v}</span>`;
+const fConds = checks => {
+  if (!checks) return '—';
+  return '<span class="conds">' + Object.keys(checks).sort().map(k => checks[k]
+    ? '<span class="ck">✓</span>' : '<span class="ck-off">✗</span>').join('') + '</span>';
+};
+
+// ── Generic table builder ──────────────────────────────────────────────────
+function makeTable(headers, rows, compact = false) {
+  const ths = headers.map(h => `<th>${h}</th>`).join('');
+  const trs = rows.map(r =>
+    `<tr>${r.map(c => `<td>${c ?? '—'}</td>`).join('')}</tr>`
+  ).join('');
+  return `<div class="table-wrap${compact ? ' compact' : ''}"><table>
+    <thead><tr>${ths}</tr></thead><tbody>${trs}</tbody>
+  </table></div>`;
+}
+
+// ── Hit summary bar ────────────────────────────────────────────────────────
+function hitBar(hits, scanned, extra = '') {
+  return `<div class="hit-summary">
+    <span class="hit-count">${hits} hit${hits !== 1 ? 's' : ''}</span>
+    <span class="muted-cell"> from ${scanned} scanned</span>
+    ${extra}
+  </div>`;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// CONNECTION
+// ══════════════════════════════════════════════════════════════════════════
+async function doConnect() {
+  showLoader('connect');
+  hide('profileCard');
+  try {
+    const d = await api('connect');
+    S.connected = true;
+    const badge = document.getElementById('connBadge');
+    badge.textContent = '● CONNECTED';
+    badge.classList.add('connected');
+    const u = d.user;
+    document.getElementById('profileCard').innerHTML = `
+      <div class="profile-card">
+        <div class="profile-row"><span class="profile-label">Name</span><span class="profile-val">${u.name}</span></div>
+        <div class="profile-row"><span class="profile-label">User ID</span><span class="profile-val mono">${u.id}</span></div>
+        <div class="profile-row"><span class="profile-label">Email</span><span class="profile-val">${u.email}</span></div>
+        <div class="profile-row"><span class="profile-label">Broker</span><span class="profile-val">${u.broker}</span></div>
+      </div>`;
+    show('profileCard');
+    toast(`✓ Connected as ${u.name}`, 'success');
+  } catch (e) {
+    const isTokenErr = /token|api_key|Incorrect/i.test(e.message);
+    toast('✗ ' + e.message, 'error');
+    if (isTokenErr) {
+      // Auto-open the wizard so the user can refresh immediately
+      startWizard();
+    }
+  }
+  hideLoader('connect');
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// TOKEN WIZARD
+// ══════════════════════════════════════════════════════════════════════════
+async function startWizard() {
+  const wiz = document.getElementById('tokenWizard');
+  wiz.style.display = 'block';
+  wiz.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  // Fetch the login URL
+  document.getElementById('loginUrlBox').innerHTML =
+    `<div class="loader visible" id="loader-url"><div class="loader-spinner"></div><div class="loader-text">Getting login URL…</div></div>`;
+  hide('exchangeResult');
+  document.getElementById('redirectUrl').value = '';
+
+  try {
+    const d = await api('token_url');
+    document.getElementById('loginUrlBox').innerHTML = `
+      <div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;flex-wrap:wrap;">
+        <a class="url-link" href="${d.url}" target="_blank" rel="noopener" style="flex:1;min-width:0;">
+          🔗 ${d.url}
+        </a>
+        <button class="btn btn-ghost" style="flex-shrink:0;font-size:10px;padding:7px 12px;"
+          onclick="copyUrl('${d.url}', this)">📋 Copy</button>
+      </div>
+      <div class="wiz-hint" style="margin-top:6px;">Click to open in a new tab, or copy and paste the URL manually.</div>`;
+  } catch (e) {
+    document.getElementById('loginUrlBox').innerHTML =
+      `<div class="err-msg">✗ ${e.message}</div>`;
+  }
+}
+
+function copyUrl(url, btn) {
+  navigator.clipboard.writeText(url).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copied';
+    btn.style.color = 'var(--buy)';
+    btn.style.borderColor = 'var(--buy)';
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.color = '';
+      btn.style.borderColor = '';
+    }, 2000);
+  }).catch(() => toast('Could not copy — select and copy the URL manually', 'info'));
+}
+
+async function doExchangeToken() {
+  const redirectUrl = document.getElementById('redirectUrl').value.trim();
+  if (!redirectUrl) {
+    toast('⚠ Paste the redirect URL from the browser first.', 'info');
+    return;
+  }
+
+  const resEl = document.getElementById('exchangeResult');
+  hide('exchangeResult');
+  showLoader('exchange');
+
+  try {
+    const d = await api('exchange_token', { redirect_url: redirectUrl });
+    resEl.innerHTML = `
+      <div class="success-box">
+        ✓ <strong>Access token saved to .env</strong><br>
+        Token preview: <span class="tok">${d.preview}</span><br>
+        <span style="font-size:11px;">${d.message}</span><br><br>
+        <button class="btn btn-primary" onclick="doConnect()" style="margin-top:4px;">
+          ⚡ Test Connection Now
+        </button>
+      </div>`;
+    show('exchangeResult');
+    toast('✓ Token saved — click Test Connection to verify', 'success');
+  } catch (e) {
+    resEl.innerHTML = `<div class="err-msg">✗ ${e.message}</div>`;
+    show('exchangeResult');
+    toast('✗ ' + e.message, 'error');
+  }
+  hideLoader('exchange');
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// HOLDINGS
+// ══════════════════════════════════════════════════════════════════════════
+async function doHoldings() {
+  showLoader('holdings');
+  hide('holdingsSummary');
+  hide('holdingsTable');
+  try {
+    const d = await api('holdings');
+    const s = d.summary;
+
+    document.getElementById('holdingsSummary').innerHTML = `
+      <div class="stats-row">
+        <div class="stat"><div class="stat-val">${s.count}</div><div class="stat-lbl">Stocks</div></div>
+        <div class="stat"><div class="stat-val sm">₹${fmtN(s.invested)}</div><div class="stat-lbl">Invested</div></div>
+        <div class="stat"><div class="stat-val sm ${s.pnl>=0?'green':'red'}">₹${fmtN(s.current)}</div><div class="stat-lbl">Current Value</div></div>
+        <div class="stat"><div class="stat-val ${s.pnl>=0?'green':'red'}">${s.pnl>=0?'+':'-'}₹${fmtN(s.pnl)}</div><div class="stat-lbl">P&amp;L (₹)</div></div>
+        <div class="stat"><div class="stat-val ${s.pnl_pct>=0?'green':'red'}">${fmtPc(s.pnl_pct)}</div><div class="stat-lbl">P&amp;L (%)</div></div>
+      </div>`;
+
+    const headers = ['Symbol', 'Exch', 'Qty', 'Avg Price', 'LTP', 'Invested', 'Value', 'P&amp;L (₹)', 'P&amp;L (%)'];
+    const rows = d.holdings.map(h => [
+      fSym(h.symbol), h.exchange, h.qty,
+      `<span class="mono">${fmtP(h.avg)}</span>`,
+      `<span class="mono">${fmtP(h.ltp)}</span>`,
+      `<span class="mono">₹${fmtN(h.invested)}</span>`,
+      `<span class="mono">₹${fmtN(h.value)}</span>`,
+      fPnl(h.pnl, '₹'),
+      `<span class="${h.pnl_pct>=0?'pnl-pos':'pnl-neg'}">${fmtPc(h.pnl_pct)}</span>`,
+    ]);
+
+    document.getElementById('holdingsTable').innerHTML = makeTable(headers, rows);
+    show('holdingsSummary');
+    show('holdingsTable');
+    toast(`✓ Loaded ${d.holdings.length} holdings`, 'success');
+  } catch (e) {
+    toast('✗ ' + e.message, 'error');
+  }
+  hideLoader('holdings');
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// PUSH HOLDINGS TO GOOGLE SHEET
+// ══════════════════════════════════════════════════════════════════════════
+async function doPushToSheet() {
+  const btn = document.getElementById('btnPushSheet');
+  const lt  = document.getElementById('lt-holdings');
+  btn.disabled = true;
+  const prev = lt ? lt.textContent : '';
+  showLoader('holdings');
+  if (lt) lt.textContent = 'Pushing holdings to Google Sheet…';
+  try {
+    const d = await api('push_to_sheet');
+    const parts = [];
+    if (d.added   > 0) parts.push(`${d.added} added`);
+    if (d.closed  > 0) parts.push(`${d.closed} marked Closed`);
+    if (d.skipped > 0) parts.push(`${d.skipped} unchanged`);
+    const msg = parts.length ? parts.join(', ') : 'nothing to update';
+    toast(`✓ Sheet sync: ${msg}`, d.added > 0 || d.closed > 0 ? 'success' : 'info');
+  } catch (e) {
+    toast('✗ Sheet push failed: ' + e.message, 'error');
+  } finally {
+    hideLoader('holdings');
+    if (lt) lt.textContent = prev || 'Fetching demat holdings…';
+    btn.disabled = false;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// POSITIONS
+// ══════════════════════════════════════════════════════════════════════════
+async function doPositions() {
+  showLoader('positions');
+  hide('positionsTable');
+  try {
+    const d = await api('positions');
+    const headers = ['Symbol', 'Exch', 'Product', 'Qty', 'Avg Price', 'LTP', 'P&amp;L (₹)'];
+
+    function fmtList(list, title) {
+      if (!list.length)
+        return `<div class="sub-title">${title}</div><div class="no-hits">No ${title.toLowerCase()} positions.</div>`;
+      const rows = list.map(p => [
+        fSym(p.symbol), p.exchange, fProd(p.product), p.qty,
+        `<span class="mono">${fmtP(p.avg)}</span>`,
+        `<span class="mono">${fmtP(p.ltp)}</span>`,
+        fPnl(p.pnl, '₹'),
+      ]);
+      return `<div class="sub-title">${title}</div>${makeTable(headers, rows)}`;
+    }
+
+    document.getElementById('positionsTable').innerHTML =
+      fmtList(d.day, 'Day — Intraday') + fmtList(d.net, 'Net — Carry-forward');
+    show('positionsTable');
+    toast(`✓ Day: ${d.day.length}  Net: ${d.net.length} positions`, 'success');
+  } catch (e) {
+    toast('✗ ' + e.message, 'error');
+  }
+  hideLoader('positions');
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// INDICATORS
+// ══════════════════════════════════════════════════════════════════════════
+async function doIndicators() {
+  const symbols = document.getElementById('indSymbols').value.trim();
+  const days    = parseInt(document.getElementById('indDays').value) || 365;
+  showLoader('ind');
+  hide('indStats');
+  hide('indTable');
+  document.getElementById('lt-ind').textContent = 'Fetching OHLCV…';
+  try {
+    const d = await api('indicators', { symbols, days });
+    const rs = d.results;
+
+    const upCnt    = rs.filter(r => r.st_direction === 'UP').length;
+    const dnCnt    = rs.length - upCnt;
+    const crossCnt = rs.filter(r => r.st_cross).length;
+    const allEma   = rs.filter(r => r.above_ema_9 && r.above_ema_21 && r.above_ema_50 && r.above_ema_200).length;
+
+    document.getElementById('indStats').innerHTML = `
+      <div class="stats-row">
+        <div class="stat"><div class="stat-val">${rs.length}</div><div class="stat-lbl">Scanned</div></div>
+        <div class="stat"><div class="stat-val green">${upCnt}</div><div class="stat-lbl">ST Up</div></div>
+        <div class="stat"><div class="stat-val red">${dnCnt}</div><div class="stat-lbl">ST Down</div></div>
+        <div class="stat"><div class="stat-val blue">${crossCnt}</div><div class="stat-lbl">Crosses Today</div></div>
+        <div class="stat"><div class="stat-val green">${allEma}</div><div class="stat-lbl">Above All 4 EMAs</div></div>
+      </div>`;
+
+    const headers = ['Symbol','Date','Close','ST Value','Dir','Cross','EMA-9','EMA-21','EMA-50','EMA-200','>9','>21','>50','>200'];
+    const rows = rs.map(r => [
+      fSym(r.symbol), r.date,
+      `<span class="mono">${fmtP(r.close)}</span>`,
+      `<span class="mono">${fmtP(r.st_value)}</span>`,
+      fDir(r.st_direction), fCrs(r.st_cross),
+      `<span class="mono">${fmtP(r.ema_9)}</span>`,
+      `<span class="mono">${fmtP(r.ema_21)}</span>`,
+      `<span class="mono">${fmtP(r.ema_50)}</span>`,
+      `<span class="mono">${fmtP(r.ema_200)}</span>`,
+      fBool(r.above_ema_9), fBool(r.above_ema_21),
+      fBool(r.above_ema_50), fBool(r.above_ema_200),
+    ]);
+
+    document.getElementById('indTable').innerHTML = makeTable(headers, rows);
+    show('indStats');
+    show('indTable');
+    toast(`✓ Indicators for ${rs.length} symbols`, 'success');
+  } catch (e) {
+    toast('✗ ' + e.message, 'error');
+  }
+  hideLoader('ind');
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// SCREENERS
+// ══════════════════════════════════════════════════════════════════════════
+const _UNIVERSE_LABEL = {
+  holdings: 'My Holdings',
+  nifty50:  'Nifty 50 (50 stocks)',
+  nifty100: 'Nifty 100 (100 stocks)',
+  nifty200: 'Nifty 200 (~200 stocks)',
+  nifty500: 'Nifty 500 (~500 stocks)',
+  nse_all:  'All NSE Equity (~4800 stocks)',
+};
+
+async function doScreener(type) {
+  // Cancel any existing scan of the same type
+  if (_activeFetches[type]) { _activeFetches[type].abort(); }
+  const ctrl = new AbortController();
+  _activeFetches[type] = ctrl;
+
+  const symbols  = document.getElementById('scrSymbols').value.trim();
+  const days     = parseInt(document.getElementById('scrDays').value) || 365;
+  const resultEl = document.getElementById('result-' + type);
+  resultEl.innerHTML = '';
+  showLoader(type);
+
+  const body = { symbols, days };
+  if (type === 'st') body.mode = S.scrMode;
+
+  if (type === 'chartink') {
+    const univ = (document.getElementById('chartinkUniverse') || {}).value || 'holdings';
+    body.universe = univ;
+    const ltEl = document.getElementById('loader-text-chartink');
+    if (ltEl) {
+      const lbl = _UNIVERSE_LABEL[univ] || univ;
+      ltEl.textContent = univ === 'holdings'
+        ? 'Evaluating all 14 conditions on holdings…'
+        : `Downloading & scanning ${lbl} — may take several minutes…`;
+    }
+  }
+
+  const endpoint = type === 'st' ? 'screener' : type;
+
+  try {
+    const d = await api(endpoint, body, ctrl.signal);
+    const hits    = d.hits    || [];
+    const scanned = d.scanned || 0;
+    const univKey = d.universe || 'holdings';
+
+    if (!hits.length) {
+      const hint = type === 'chartink' && !['nifty500','nse_all'].includes(univKey)
+        ? `<small>Try a broader universe (e.g. Nifty 500 or All NSE) for more results.</small>`
+        : type === 'st' && S.scrMode === 'cross'
+        ? '<small>Try ABOVE mode for a broader scan.</small>'
+        : '';
+      resultEl.innerHTML = `<div class="no-hits">No stocks matched. Scanned ${scanned} symbol(s).${hint ? '<br>' + hint : ''}</div>`;
+      toast(`0 hits from ${scanned} stocks`, 'info');
+    } else {
+      const modeChip = type === 'st' ? `<span class="mode-chip">${(d.mode||'').toUpperCase()}</span>` : '';
+      resultEl.innerHTML = hitBar(hits.length, scanned, modeChip) + buildHitsTable(hits, type);
+      toast(`✓ ${hits.length} hit${hits.length!==1?'s':''} from ${scanned} stocks`, 'success');
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') {
+      resultEl.innerHTML = `<div class="no-hits">Scan stopped by user.</div>`;
+      toast('Scan stopped', 'info');
+    } else {
+      resultEl.innerHTML = `<div class="err-msg">✗ ${e.message}</div>`;
+      toast('✗ ' + e.message, 'error');
+    }
+  } finally {
+    delete _activeFetches[type];
+    hideLoader(type);
+  }
+}
+
+function buildHitsTable(hits, type) {
+  if (type === 'st') {
+    const h = ['Symbol','Date','Close','ST Value','Dir','Cross','EMA-9','EMA-21','EMA-50','EMA-200'];
+    const r = hits.map(h => [
+      fSym(h.symbol), h.date,
+      `<span class="mono">${fmtP(h.close)}</span>`,
+      `<span class="mono">${fmtP(h.st_value)}</span>`,
+      fDir(h.st_direction), fCrs(h.st_cross),
+      `<span class="mono">${fmtP(h.ema_9)}</span>`,
+      `<span class="mono">${fmtP(h.ema_21)}</span>`,
+      `<span class="mono">${fmtP(h.ema_50)}</span>`,
+      `<span class="mono">${fmtP(h.ema_200)}</span>`,
+    ]);
+    return makeTable(h, r, true);
+  }
+  if (type === 'chartink') {
+    const h = ['Symbol','Date','Close','% Chg','Volume','ST','EMA13','EMA20','EMA21','EMA50','EMA200','Conditions'];
+    const r = hits.map(x => [
+      fSym(x.symbol), x.date,
+      `<span class="mono">${fmtP(x.close)}</span>`,
+      `<span class="${x.pct_change>=0?'pnl-pos':'pnl-neg'}">${fmtPc(x.pct_change)}</span>`,
+      `<span class="mono">${fmtV(x.volume)}</span>`,
+      `<span class="mono">${fmtP(x.st_value)}</span>`,
+      `<span class="mono">${fmtP(x.ema_13)}</span>`,
+      `<span class="mono">${fmtP(x.ema_20)}</span>`,
+      `<span class="mono">${fmtP(x.ema_21)}</span>`,
+      `<span class="mono">${fmtP(x.ema_50)}</span>`,
+      `<span class="mono">${fmtP(x.ema_200)}</span>`,
+      fConds(x.checks),
+    ]);
+    return makeTable(h, r, true);
+  }
+  // vol_expansion, rsi_range, vol_rsi — shared table
+  const h = ['Symbol','Date','Close','RSI','ROC%','Accel','Vol ✓','RSI ✓'];
+  const r = hits.map(x => [
+    fSym(x.symbol), x.date,
+    `<span class="mono">${fmtP(x.close)}</span>`,
+    x.rsi != null ? `<span class="mono">${(+x.rsi).toFixed(1)}</span>` : '—',
+    x.roc_pct != null ? `<span class="${x.roc_pct>=0?'pnl-pos':'pnl-neg'}">${(+x.roc_pct>=0?'+':'') + (+x.roc_pct).toFixed(2)}%</span>` : '—',
+    fBool(x.accel_ok),
+    fChk(x.vol_signal),
+    fChk(x.rsi_signal),
+  ]);
+  return makeTable(h, r, true);
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// GTT
+// ══════════════════════════════════════════════════════════════════════════
+
+// Stored raw data for CSV export
+const _gttCsvData = {};
+
+// ── CSV download helper ─────────────────────────────────────────────────────
+function csvDownload(key) {
+  const d = _gttCsvData[key];
+  if (!d) return;
+  const rows = [d.headers, ...d.rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"'))];
+  const csv  = '﻿' + rows.map(r => r.join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = Object.assign(document.createElement('a'), { href: url, download: d.filename });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── Panel 1: No-GTT Holdings ────────────────────────────────────────────────
+async function doGttNoSl() {
+  if (_activeFetches['gtt-nosl']) _activeFetches['gtt-nosl'].abort();
+  const ctrl = new AbortController();
+  _activeFetches['gtt-nosl'] = ctrl;
+
+  hide('gttSummary'); hide('gttTable');
+  document.getElementById('btnCsvNoSl').style.display = 'none';
+  showLoader('gtt-nosl');
+
+  try {
+    const d     = await api('gtt_no_sl', {}, ctrl.signal);
+    const noGtt = d.no_gtt || [];
+    const total = d.total_holdings;
+
+    document.getElementById('gttSummary').innerHTML = `
+      <div class="stats-row">
+        <div class="stat"><div class="stat-val">${total}</div><div class="stat-lbl">Total Holdings</div></div>
+        <div class="stat"><div class="stat-val green">${total - noGtt.length}</div><div class="stat-lbl">GTT Covered</div></div>
+        <div class="stat"><div class="stat-val red">${noGtt.length}</div><div class="stat-lbl">No GTT</div></div>
+        <div class="stat"><div class="stat-val blue">${d.gtt_count}</div><div class="stat-lbl">Active GTTs</div></div>
+      </div>`;
+    show('gttSummary');
+
+    if (!noGtt.length) {
+      document.getElementById('gttTable').innerHTML =
+        `<div class="no-hits" style="color:var(--buy)">All ${total} holdings have an active GTT order.</div>`;
+      toast('All holdings have GTT protection', 'success');
+    } else {
+      const headers = ['Symbol','Exchange','Qty','Avg Price','LTP','Invested (INR)','Value (INR)','PnL (INR)','PnL %'];
+      const hHtml   = ['Symbol','Exch','Qty','Avg Price','LTP','Invested (₹)','Value (₹)','P&L (₹)','P&L %'];
+      const rows    = noGtt.map(x => [
+        x.symbol, x.exchange, x.qty, x.avg, x.ltp,
+        x.invested, x.value, x.pnl, x.pnl_pct,
+      ]);
+      const rHtml = noGtt.map(x => [
+        fSym(x.symbol),
+        `<span style="color:var(--muted);font-size:11px">${x.exchange}</span>`,
+        `<span class="mono">${x.qty}</span>`,
+        `<span class="mono">${fmtP(x.avg)}</span>`,
+        `<span class="mono">${fmtP(x.ltp)}</span>`,
+        `<span class="mono">₹${fmtN(x.invested)}</span>`,
+        `<span class="mono">₹${fmtN(x.value)}</span>`,
+        fPnl(x.pnl, '₹'),
+        fPnl(x.pnl_pct, '%'),
+      ]);
+      _gttCsvData['no_sl'] = { headers, rows, filename: 'no_gtt_holdings.csv' };
+      document.getElementById('gttTable').innerHTML = makeTable(hHtml, rHtml, true);
+      document.getElementById('btnCsvNoSl').style.display = 'inline-flex';
+      toast(`${noGtt.length} holdings missing GTT`, 'info');
+    }
+    show('gttTable');
+
+  } catch (e) {
+    if (e.name === 'AbortError') { toast('Stopped', 'info'); }
+    else {
+      document.getElementById('gttTable').innerHTML = `<div class="err-msg">✗ ${e.message}</div>`;
+      show('gttTable');
+      toast('✗ ' + e.message, 'error');
+    }
+  } finally {
+    delete _activeFetches['gtt-nosl'];
+    hideLoader('gtt-nosl');
+  }
+}
+
+// ── Panel 2: Wide GTT SL ────────────────────────────────────────────────────
+async function doGttWideSl() {
+  if (_activeFetches['gtt-widesl']) _activeFetches['gtt-widesl'].abort();
+  const ctrl = new AbortController();
+  _activeFetches['gtt-widesl'] = ctrl;
+
+  const pct = parseFloat(document.getElementById('gttSlPct').value) || 7;
+  hide('gttWideSlTable');
+  document.getElementById('btnCsvWideSl').style.display = 'none';
+  document.getElementById('loader-text-gtt-widesl').textContent =
+    `Fetching GTTs + current prices, checking SL > ${pct}%…`;
+  showLoader('gtt-widesl');
+
+  try {
+    const d    = await api('gtt_wide_sl', { threshold: pct }, ctrl.signal);
+    const hits = d.hits || [];
+
+    if (!hits.length) {
+      document.getElementById('gttWideSlTable').innerHTML =
+        `<div class="no-hits" style="color:var(--buy)">All GTT stop-losses are within ${pct}% of current price.</div>`;
+      toast(`No GTT SL wider than ${pct}%`, 'success');
+    } else {
+      const today = new Date().toISOString().slice(0,10);
+      const headers = ['Symbol','Exchange','GTT Type','SL Trigger','Current LTP','SL % Away','Qty','GTT ID','Expires'];
+      const hHtml   = ['Symbol','Exch','Type','SL Trigger','LTP','SL % Away','Qty','GTT ID','Expires'];
+      const rows    = hits.map(h => [
+        h.symbol, h.exchange, h.gtt_type, h.sl_trigger, h.ltp,
+        h.sl_pct, h.qty, h.gtt_id, h.expires_at,
+      ]);
+      const rHtml = hits.map(h => [
+        fSym(h.symbol),
+        `<span style="color:var(--muted);font-size:11px">${h.exchange}</span>`,
+        `<span class="mono">${h.gtt_type}</span>`,
+        `<span class="mono pnl-neg">${fmtP(h.sl_trigger)}</span>`,
+        `<span class="mono">${fmtP(h.ltp)}</span>`,
+        `<span class="mono pnl-neg" style="font-weight:700">-${fmtP(h.sl_pct)}%</span>`,
+        `<span class="mono">${h.qty}</span>`,
+        `<span class="mono" style="color:var(--muted);font-size:11px">${h.gtt_id}</span>`,
+        `<span style="color:var(--muted);font-size:11px">${h.expires_at}</span>`,
+      ]);
+      _gttCsvData['wide_sl'] = { headers, rows, filename: `gtt_wide_sl_${pct}pct.csv` };
+      document.getElementById('gttWideSlTable').innerHTML = makeTable(hHtml, rHtml, true);
+      document.getElementById('btnCsvWideSl').style.display = 'inline-flex';
+      toast(`${hits.length} GTT SL(s) wider than ${pct}% — tighten in Kite`, 'info');
+    }
+    show('gttWideSlTable');
+
+  } catch (e) {
+    if (e.name === 'AbortError') { toast('Stopped', 'info'); }
+    else {
+      document.getElementById('gttWideSlTable').innerHTML = `<div class="err-msg">✗ ${e.message}</div>`;
+      show('gttWideSlTable');
+      toast('✗ ' + e.message, 'error');
+    }
+  } finally {
+    delete _activeFetches['gtt-widesl'];
+    hideLoader('gtt-widesl');
+  }
+}
+
+// ── Panel 3: All Active GTTs ────────────────────────────────────────────────
+async function doGttList() {
+  if (_activeFetches['gtt-list']) _activeFetches['gtt-list'].abort();
+  const ctrl = new AbortController();
+  _activeFetches['gtt-list'] = ctrl;
+
+  hide('gttListTable');
+  document.getElementById('btnCsvGttList').style.display = 'none';
+  showLoader('gtt-list');
+
+  try {
+    const d    = await api('gtt_list', {}, ctrl.signal);
+    const gtts = d.gtts || [];
+
+    if (!gtts.length) {
+      document.getElementById('gttListTable').innerHTML = `<div class="no-hits">No active GTT orders found.</div>`;
+    } else {
+      const headers = ['Symbol','Exchange','Type','Triggers','Qty','Order Type','Expires'];
+      const hHtml   = ['Symbol','Exch','Type','Trigger(s)','Qty','Order Type','Expires'];
+      const rows    = gtts.map(g => [
+        g.symbol, g.exchange, g.type, g.triggers.join(' / '), g.qty, g.order_type, g.expires_at,
+      ]);
+      const rHtml = gtts.map(g => [
+        fSym(g.symbol),
+        `<span style="color:var(--muted);font-size:11px">${g.exchange}</span>`,
+        `<span class="mono">${g.type}</span>`,
+        `<span class="mono">${g.triggers.join(' / ')}</span>`,
+        `<span class="mono">${g.qty}</span>`,
+        `<span class="mono">${g.order_type}</span>`,
+        `<span style="color:var(--muted);font-size:11px">${g.expires_at}</span>`,
+      ]);
+      _gttCsvData['gtt_list'] = { headers, rows, filename: 'active_gtts.csv' };
+      document.getElementById('gttListTable').innerHTML = makeTable(hHtml, rHtml, true);
+      document.getElementById('btnCsvGttList').style.display = 'inline-flex';
+      toast(`${gtts.length} active GTT order(s)`, 'success');
+    }
+    show('gttListTable');
+
+  } catch (e) {
+    if (e.name === 'AbortError') { toast('Stopped', 'info'); }
+    else {
+      document.getElementById('gttListTable').innerHTML = `<div class="err-msg">✗ ${e.message}</div>`;
+      show('gttListTable');
+      toast('✗ ' + e.message, 'error');
+    }
+  } finally {
+    delete _activeFetches['gtt-list'];
+    hideLoader('gtt-list');
+  }
+}
+</script>
+</body>
+</html>

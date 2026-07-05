@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Env files (real Zerodha Kite Connect + Groq secrets live here)
+.env
+
+# Logs
+logs/*.log
+!logs/.gitkeep
+
+# Cached/generated market data dumps
+data/*.csv
+!data/.gitkeep
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
